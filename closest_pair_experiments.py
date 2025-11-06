@@ -49,13 +49,8 @@ def closest_pair_rec(Px, Py, P):
 
     x_star = Px[mid-1][0]
 
-    Qx_set = set(p[2] for p in Qx)
-    Qy, Ry = [], []
-    for p in Py:
-        if p[2] in Qx_set:
-            Qy.append(p)
-        else:
-            Ry.append(p)
+    Qy = [p for p in Py if p[0] < x_star]
+    Ry = [p for p in Py if p[0] >= x_star]
 
     q0, q1 = closest_pair_rec(Qx, Qy, P)
     r0, r1 = closest_pair_rec(Rx, Ry, P)
@@ -66,7 +61,7 @@ def closest_pair_rec(Px, Py, P):
 
     # Construct strip S: points with x-distance < delta
     S = [p for p in Px if abs((p[0] - x_star)) < delta]
-    Sy = sorted(S, key=lambda point: point[1])
+    Sy = [p for p in Py if abs(p[0] - x_star) < delta]
 
     d_min_strip = delta
     idx_strip1, idx_strip2 = -1, -1
@@ -81,8 +76,11 @@ def closest_pair_rec(Px, Py, P):
 
     if d_min_strip < delta:
         return idx_strip1, idx_strip2
+    elif d_q < d_r:
+        return q0, q1
     else:
-        return (q0, q1) if d_q < d_r else (r0, r1)
+        return r0, r1
+
 
 # Function to generate n distinct random points with indices
 def generate_points(n, max_coord=32767):
@@ -139,8 +137,8 @@ def run_project_experiments(start=10000, end=55000, step=5000, m=10):
     with open('table_alg1.csv', 'w', newline='') as f1, open('table_alg2.csv', 'w', newline='') as f2:
         writer1 = csv.writer(f1)
         writer2 = csv.writer(f2)
-        writer1.writerow(['n', 'TheoreticalRT n^2', 'EmpiricalRT (ms)', 'Ratio', 'Predicted RT'])
-        writer2.writerow(['n', 'TheoreticalRT nlog2n', 'EmpiricalRT (ms)', 'Ratio', 'Predicted RT'])
+        writer1.writerow(['n', 'TheoreticalRT n^2', 'EmpiricalRT (msec)', 'Ratio = (EmpiricalRT)/(TheoreticalRT)', 'Predicted RT'])
+        writer2.writerow(['n', 'TheoreticalRT nlog2n', 'EmpiricalRT (msec)', 'Ratio = (EmpiricalRT)/(TheoreticalRT)', 'Predicted RT'])
         for i, n in enumerate(ns):
             writer1.writerow([n, n**2, bf_times[i], bf_ratios[i], c1*n**2])
             theo_rt = int(n*np.log2(n))
@@ -154,7 +152,7 @@ def run_project_experiments(start=10000, end=55000, step=5000, m=10):
         ratio_str = f"{bf_ratios[i]:.8f}"
         table_alg1.append([n, theo_rt, f"{bf_times[i]:.2f}", ratio_str, f"{pred_rt:.2f}"])
     print("\nTable ALG1 (Brute Force):")
-    print(tabulate(table_alg1, headers=["n", "TheoreticalRT", "EmpiricalRT (ms)", "Ratio", "Predicted RT"], tablefmt="grid"))
+    print(tabulate(table_alg1, headers=["n", "TheoreticalRT", "EmpiricalRT (ms)", "Ratio = (EmpiricalRT)/(TheoreticalRT)", "Predicted RT"], tablefmt="grid"))
     print(f"\nHidden constant c1 for ALG1: {c1:.8f}\n")
 
     # Print ALG2 table with tabulate
@@ -165,12 +163,11 @@ def run_project_experiments(start=10000, end=55000, step=5000, m=10):
         ratio_str = f"{dc_ratios[i]:.8f}"
         table_alg2.append([n, theo_rt, f"{dc_times[i]:.2f}", ratio_str, f"{pred_rt:.2f}"])
     print("\nTable ALG2 (Divide and Conquer):")
-    print(tabulate(table_alg2, headers=["n", "TheoreticalRT", "EmpiricalRT (ms)", "Ratio", "Predicted RT"], tablefmt="grid"))
+    print(tabulate(table_alg2, headers=["n", "TheoreticalRT", "EmpiricalRT (ms)", "Ratio = (EmpiricalRT)/(TheoreticalRT)", "Predicted RT"], tablefmt="grid"))
     print(f"\nHidden constant c2 for ALG2: {c2:.8f}\n")
 
     # Plot graphs
 
-    print("Plotting Empirical Running Time Comparison graph: Brute Force vs Divide & Conquer")
     plt.figure()
     plt.plot(ns, bf_times, marker='o', label='Brute Force (EmpiricalRT)')
     plt.plot(ns, dc_times, marker='o', label='Divide & Conquer (EmpiricalRT)')
@@ -181,7 +178,6 @@ def run_project_experiments(start=10000, end=55000, step=5000, m=10):
     plt.title('Empirical Running Time Comparison')
     plt.savefig('empirical_rt_comparison.png')
 
-    print("Plotting Brute Force: Empirical vs Predicted Runtime graph")
     plt.figure()
     predicted_bf = [c1 * n**2 for n in ns]
     plt.plot(ns, bf_times, marker='o', label='Brute Force (EmpiricalRT)')
@@ -193,7 +189,6 @@ def run_project_experiments(start=10000, end=55000, step=5000, m=10):
     plt.title('Brute Force: Empirical vs Predicted')
     plt.savefig('bf_emp_vs_pred.png')
 
-    print("Plotting Divide and Conquer: Empirical vs Predicted Runtime graph")
     plt.figure()
     predicted_dc = [c2 * n * np.log2(n) for n in ns]
     plt.plot(ns, dc_times, marker='o', label='Divide & Conquer (EmpiricalRT)')
